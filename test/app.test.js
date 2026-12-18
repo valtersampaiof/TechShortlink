@@ -121,3 +121,24 @@ test('a busca por código usa o índice (não varre a tabela)', () => {
   const plan = raw.prepare('EXPLAIN QUERY PLAN SELECT url FROM links WHERE code = ?').all('abc');
   assert.match(plan[0].detail, /USING INDEX idx_links_code/);
 });
+
+test('HEAD responde como o GET, sem corpo (prévias de link e monitores usam HEAD)', async (t) => {
+  const { server, shorten, base } = await startApp();
+  t.after(() => server.close());
+
+  const { code } = await (await shorten('https://example.com/pagina')).json();
+  const head = await fetch(`${base}/${code}`, { method: 'HEAD', redirect: 'manual' });
+  assert.equal(head.status, 302);
+  assert.equal(head.headers.get('location'), 'https://example.com/pagina');
+  assert.equal((await fetch(`${base}/`, { method: 'HEAD' })).status, 200);
+});
+
+test('as mensagens do site estão com os acentos certos', async (t) => {
+  const { server, base } = await startApp();
+  t.after(() => server.close());
+
+  const js = await (await fetch(`${base}/script.js`)).text();
+  assert.match(js, /Não foi possível falar com o servidor\./);
+  assert.match(js, /Informe uma URL válida, começando com/);
+  assert.doesNotMatch(js, /Ã[^A-Z\s]/);
+});

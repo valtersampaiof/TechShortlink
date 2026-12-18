@@ -21,7 +21,10 @@ export function createApp({ db, cache, limiters, baseUrl }) {
     const ip = req.socket.remoteAddress;
     const route = req.url.split('?')[0]; // ignora ?utm_source=... e afins
 
-    if (req.method === 'GET' && STATIC_FILES.has(route)) {
+    // HEAD é um GET sem o corpo (o próprio Node omite o corpo). Prévias de link e monitores usam.
+    const isRead = req.method === 'GET' || req.method === 'HEAD';
+
+    if (isRead && STATIC_FILES.has(route)) {
       return serveStatic(res, ...STATIC_FILES.get(route));
     }
 
@@ -29,7 +32,7 @@ export function createApp({ db, cache, limiters, baseUrl }) {
       return shorten(req, res, ip);
     }
 
-    const match = req.method === 'GET' && route.match(/^\/([0-9a-zA-Z]+)$/);
+    const match = isRead && route.match(/^\/([0-9a-zA-Z]+)$/);
     if (match) {
       return redirect(res, ip, match[1]);
     }
