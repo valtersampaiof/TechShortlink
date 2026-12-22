@@ -1,18 +1,20 @@
 import { DatabaseSync } from 'node:sqlite';
 import { encode } from './base62.js';
 
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS links (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  code       TEXT,
+  url        TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_links_code ON links (code);
+`;
+
 export function createDb(path) {
   const raw = new DatabaseSync(path);
 
-  raw.exec(`
-    CREATE TABLE IF NOT EXISTS links (
-      id         INTEGER PRIMARY KEY AUTOINCREMENT,
-      code       TEXT,
-      url        TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_links_code ON links (code);
-  `);
+  raw.exec(SCHEMA);
 
   const insert = raw.prepare('INSERT INTO links (url) VALUES (?)');
   const setCode = raw.prepare('UPDATE links SET code = ? WHERE id = ?');
