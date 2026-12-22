@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { createDb } from '../src/db.js';
 import { LruCache } from '../src/cache.js';
 import { createRateLimiter } from '../src/rateLimit.js';
-import { encode } from '../src/base62.js';
+import { randomCode } from '../src/base62.js';
 
 // Sobe um servidor de verdade numa porta livre, com banco em memória.
 async function startApp({ createLimit = 100, redirectLimit = 100, cacheSize = 100 } = {}) {
@@ -34,10 +34,10 @@ async function startApp({ createLimit = 100, redirectLimit = 100, cacheSize = 10
   return { db, cache, server, base, shorten, open };
 }
 
-test('base62', () => {
-  assert.equal(encode(0), '0');
-  assert.equal(encode(61), 'Z');
-  assert.equal(encode(62), '10');
+test('o código tem 6 letras ou números e não se repete', () => {
+  const codes = Array.from({ length: 1000 }, () => randomCode());
+  for (const code of codes) assert.match(code, /^[0-9a-zA-Z]{6}$/);
+  assert.equal(new Set(codes).size, codes.length);
 });
 
 test('cria o link e redireciona', async (t) => {

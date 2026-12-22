@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseHttpUrl } from './url.js';
 
-const MAX_URL_LENGTH = 2048;
 const MAX_BODY_BYTES = 10_000;
 
 // Lista fechada dos arquivos do site: rota -> [arquivo em public/, Content-Type].
@@ -17,7 +17,15 @@ const STATIC_FILES = new Map([
 // Recebe tudo de que precisa por parâmetro (banco, cache, limiters),
 // o que facilita trocar por versões de teste.
 export function createApp({ db, cache, limiters, baseUrl }) {
-  return http.createServer(async (req, res) => {
+  return http.createServer((req, res) => {
+    // Sem este catch, uma falha do banco (o Turso é remoto) derrubaria o processo.
+    handle(req, res).catch((err) => {
+      console.error(err);
+      json(res, 500, { error: 'internal error' });
+    });
+  });
+
+  async function handle(req, res) {
     // Atrás do proxy do Render, remoteAddress é o do proxy; o IP real vem em X-Forwarded-For.
     // shortcut: confia no header sem checar o proxy, então um cliente pode forjá-lo; trocar por trust proxy se isso importar.
     const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
@@ -40,7 +48,7 @@ export function createApp({ db, cache, limiters, baseUrl }) {
     }
 
     json(res, 404, { error: 'not found' });
-  });
+  }
 
   async function serveStatic(res, file, contentType) {
     res.writeHead(200, { 'Content-Type': contentType });
@@ -62,19 +70,19 @@ export function createApp({ db, cache, limiters, baseUrl }) {
       return json(res, 400, { error: 'url must be a valid http(s) URL' });
     }
 
-    const code = db.create(url);
+    const code = await db.create(url);
     json(res, 201, { code, shortUrl: `${baseUrl}/${code}` });
   }
 
   // Cache-aside: tenta o cache; se falhar, busca no banco e guarda no cache.
-  function redirect(res, ip, code) {
+  async function redirect(res, ip, code) {
     if (isLimited(res, limiters.redirect, ip)) return;
 
     let url = cache.get(code);
     const cacheStatus = url ? 'HIT' : 'MISS';
 
     if (!url) {
-      url = db.findUrl(code);
+      url = await db.findUrl(code);
       if (!url) return json(res, 404, { error: 'link not found' });
       cache.set(code, url);
     }
@@ -91,17 +99,6 @@ function isLimited(res, limiter, ip) {
     json(res, 429, { error: 'too many requests' }, { 'Retry-After': retryAfter });
   }
   return !allowed;
-}
-
-// Só aceita http/https: impede links "javascript:..." e afins.
-function parseHttpUrl(value) {
-  try {
-    const url = new URL(value);
-    const isHttp = url.protocol === 'http:' || url.protocol === 'https:';
-    return isHttp && url.href.length <= MAX_URL_LENGTH ? url.href : null;
-  } catch {
-    return null;
-  }
 }
 
 async function readJson(req) {
