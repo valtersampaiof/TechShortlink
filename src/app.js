@@ -18,7 +18,9 @@ const STATIC_FILES = new Map([
 // o que facilita trocar por versões de teste.
 export function createApp({ db, cache, limiters, baseUrl }) {
   return http.createServer(async (req, res) => {
-    const ip = req.socket.remoteAddress;
+    // Atrás do proxy do Render, remoteAddress é o do proxy; o IP real vem em X-Forwarded-For.
+    // shortcut: confia no header sem checar o proxy, então um cliente pode forjá-lo; trocar por trust proxy se isso importar.
+    const ip = req.headers['x-forwarded-for']?.split(',')[0].trim() ?? req.socket.remoteAddress;
     const route = req.url.split('?')[0]; // ignora ?utm_source=... e afins
 
     // HEAD é um GET sem o corpo (o próprio Node omite o corpo). Prévias de link e monitores usam.
