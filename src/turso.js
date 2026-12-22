@@ -1,4 +1,4 @@
-import { encode } from './base62.js';
+import { randomCode } from './base62.js';
 import { SCHEMA } from './db.js';
 
 // Banco Turso (SQLite hospedado): os links sobrevivem aos reinícios do Render, que apagam o disco.
@@ -8,12 +8,8 @@ export async function createTursoDb(client) {
 
   return {
     async create(url) {
-      const { lastInsertRowid } = await client.execute({ sql: 'INSERT INTO links (url) VALUES (?)', args: [url] });
-      const id = Number(lastInsertRowid);
-      const code = encode(id);
-      // shortcut: INSERT e UPDATE sem transação; se o segundo falhar sobra uma linha sem código
-      // (inofensiva). Trocar por client.batch/transaction se isso virar problema.
-      await client.execute({ sql: 'UPDATE links SET code = ? WHERE id = ?', args: [code, id] });
+      const code = randomCode();
+      await client.execute({ sql: 'INSERT INTO links (code, url) VALUES (?, ?)', args: [code, url] });
       return code;
     },
 

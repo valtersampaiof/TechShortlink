@@ -39,7 +39,7 @@ O plano grátis do Render apaga o disco a cada reinício, então o `links.db` so
 `POST /shorten` com o corpo `{"url": "https://exemplo.com/pagina"}`:
 
 ```json
-{ "code": "1", "shortUrl": "http://localhost:3000/1" }
+{ "code": "k7Qm2x", "shortUrl": "http://localhost:3000/k7Qm2x" }
 ```
 
 | Resposta | Quando |
@@ -52,8 +52,8 @@ O plano grátis do Render apaga o disco a cada reinício, então o `links.db` so
 
 ## Como funciona
 
-- **Código curto:** é o número da linha no banco (`id`) escrito em base 62 (`0-9`, `a-z`, `A-Z`). Como o `id` nunca
-  se repete, dois links nunca recebem o mesmo código.
+- **Código curto:** 6 letras e números sorteados (`0-9`, `a-z`, `A-Z`), por exemplo `k7Qm2x`. Não é sequencial,
+  então ninguém descobre os links dos outros contando. Um índice único no banco impede dois links iguais.
 - **Banco:** SQLite, com um índice único na coluna `code` para a busca não precisar percorrer a tabela inteira.
 - **Cache:** os 10.000 links usados mais recentemente ficam na memória (LRU). O cabeçalho `X-Cache` mostra se a
   resposta veio do cache (`HIT`) ou do banco (`MISS`).
@@ -66,7 +66,7 @@ O plano grátis do Render apaga o disco a cada reinício, então o `links.db` so
 | `src/app.js` | Rotas: criar, redirecionar e servir o site |
 | `src/db.js` | Banco de dados (SQLite local) |
 | `src/turso.js` | Banco de dados (Turso) |
-| `src/base62.js` | Conversão do número em código |
+| `src/base62.js` | Sorteio do código curto |
 | `src/cache.js` | Cache LRU |
 | `src/rateLimit.js` | Limite de requisições |
 | `public/` | Página, estilo e script do site |

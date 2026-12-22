@@ -13,7 +13,8 @@ function fakeClient(sqlite) {
     executeMultiple: async (sql) => sqlite.exec(sql),
     async execute({ sql, args }) {
       if (sql.startsWith('SELECT')) return { rows: sqlite.prepare(sql).all(...args) };
-      return { rows: [], lastInsertRowid: BigInt(sqlite.prepare(sql).run(...args).lastInsertRowid) };
+      sqlite.prepare(sql).run(...args);
+      return { rows: [] };
     },
   };
 }
@@ -23,12 +24,12 @@ test('Turso: cria, busca e mantém o link depois de reiniciar', async () => {
 
   const before = await createTursoDb(fakeClient(sqlite));
   const code = await before.create('https://example.com/a');
-  assert.equal(code, '1');
+  assert.match(code, /^[0-9a-zA-Z]{6}$/);
 
   const after = await createTursoDb(fakeClient(sqlite)); // criar o esquema de novo não pode falhar
   assert.equal(await after.findUrl(code), 'https://example.com/a');
   assert.equal(await after.findUrl('zzz'), null);
-  assert.equal(await after.create('https://example.com/b'), '2');
+  assert.notEqual(await after.create('https://example.com/b'), code);
 });
 
 test('falha do banco responde 500 sem derrubar o servidor', async (t) => {

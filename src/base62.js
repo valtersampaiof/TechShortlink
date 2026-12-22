@@ -1,11 +1,12 @@
+import { randomInt } from 'node:crypto';
+
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-// Converte um número (id do banco) para base 62: 0 -> "0", 61 -> "Z", 62 -> "10"
-export function encode(n) {
+// Código curto aleatório (ex.: "k7Qm2x"): não dá para adivinhar o link dos outros contando 1, 2, 3.
+// shortcut: não tenta de novo se sortear um código repetido (o índice único recusa e a resposta é 500);
+// são 57 bilhões de combinações, então só vale tratar com milhões de links.
+export function randomCode(length = 6) {
   let code = '';
-  do {
-    code = ALPHABET[n % 62] + code;
-    n = Math.floor(n / 62);
-  } while (n > 0);
+  for (let i = 0; i < length; i++) code += ALPHABET[randomInt(ALPHABET.length)];
   return code;
 }
