@@ -61,6 +61,28 @@ ainda é marcado como experimental.
 | `public/` | Página, estilo e script do site |
 | `test/app.test.js` | Testes |
 
+## Versão Cloudflare (Workers + D1)
+
+Além do servidor Node, o projeto roda no Cloudflare: `src/worker.js` faz o papel do `src/app.js` e o banco é o
+D1 (`src/d1.js`, esquema em `migrations/`). A pasta `public/` é servida direto pelo Cloudflare. O cache e o limite
+de requisições são os mesmos módulos (`src/cache.js`, `src/rateLimit.js`), mas ficam na memória de cada Worker.
+Só esta versão precisa de `npm install` (instala o `wrangler`).
+
+```bash
+npm install
+npm run cf:migrate:local   # cria a tabela no D1 local (só na primeira vez)
+npm run cf:dev             # abre em http://localhost:8787
+```
+
+Para publicar (precisa de uma conta gratuita no Cloudflare):
+
+```bash
+npx wrangler login
+npx wrangler d1 create techshortlink   # copie o database_id impresso para o wrangler.jsonc
+npm run cf:migrate                     # cria a tabela no D1 de verdade
+npm run cf:deploy                      # imprime o endereço https://techshortlink.<sua-conta>.workers.dev
+```
+
 ## Limitações
 
 - O cache e o limite de requisições ficam na memória de um único processo: somem ao reiniciar e não são

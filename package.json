@@ -7,6 +7,13 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "cf:migrate:local": "wrangler d1 migrations apply techshortlink --local",
+    "cf:dev": "wrangler dev",
+    "cf:migrate": "wrangler d1 migrations apply techshortlink --remote",
+    "cf:deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
   }
 }

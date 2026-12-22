@@ -1,0 +1,16 @@
+{
+  "name": "techshortlink",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // A pasta public/ (página, CSS, JS) é servida direto pelo Cloudflare, sem passar pelo Worker.
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "techshortlink",
+      // Troque pelo id que o comando `wrangler d1 create techshortlink` imprimir.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { parseHttpUrl } from './url.js';
 
-const MAX_URL_LENGTH = 2048;
 const MAX_BODY_BYTES = 10_000;
 
 // Lista fechada dos arquivos do site: rota -> [arquivo em public/, Content-Type].
@@ -91,17 +91,6 @@ function isLimited(res, limiter, ip) {
     json(res, 429, { error: 'too many requests' }, { 'Retry-After': retryAfter });
   }
   return !allowed;
-}
-
-// Só aceita http/https: impede links "javascript:..." e afins.
-function parseHttpUrl(value) {
-  try {
-    const url = new URL(value);
-    const isHttp = url.protocol === 'http:' || url.protocol === 'https:';
-    return isHttp && url.href.length <= MAX_URL_LENGTH ? url.href : null;
-  } catch {
-    return null;
-  }
 }
 
 async function readJson(req) {
